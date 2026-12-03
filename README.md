@@ -1,2 +1,2 @@
-# MusicCatalogStudio
-Windows companion application in the Media Catalog Studio suite. Initial development.
+# Music Catalog Studio
+Initial Windows catalog application. Multiple folders, read-only incremental scan, SQLite, exact SHA-256 duplicates, groups, custom collections, tags/favorites, text/CSV/JSON export, backup/restore and GitHub update checker with checksum. Embedded metadata and MusicBrainz candidate lookup; no automatic discography matching yet. Runtime validation required. Advanced metadata correction, XLSX/PDF, visual similarity or fingerprinting are future work.

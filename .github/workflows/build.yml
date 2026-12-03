@@ -1,0 +1,111 @@
+name: Windows build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'release/v*']
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: media-catalog-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Validate version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content src/MusicCatalogStudio.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid project version: $version" }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw "Tag and project version differ" }
+          $installer = Get-Content Installer.iss -Raw
+          if ($installer -notmatch "(?m)^AppVersion=$([regex]::Escape($version))\s*$") { throw "Installer version differs" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build
+        shell: pwsh
+        run: ./Build.ps1
+      - name: Verify release assets and generate checksums
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $installer = "dist/MusicCatalogStudio_${version}_Setup.exe"
+          $portable = "MusicCatalogStudio_${version}_win-x64.zip"
+          foreach ($file in @($installer,$portable)) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -eq 0) { throw "Missing or empty asset: $file" }
+          }
+          $checksums = foreach ($file in @($installer,$portable)) {
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path $file -Leaf)" 
+          }
+          $checksums | Set-Content -Encoding ascii SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MusicCatalogStudio-Windows
+          if-no-files-found: error
+          path: |
+            dist/MusicCatalogStudio_${{ steps.version.outputs.version }}_Setup.exe
+            MusicCatalogStudio_${{ steps.version.outputs.version }}_win-x64.zip
+            SHA256SUMS.txt
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: media-catalog-publish
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MusicCatalogStudio-Windows
+          path: assets
+      - name: Validate and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          current="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo "Superseded main commit; skipping release."
+            exit 0
+          fi
+          releases="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')"
+          while IFS= read -r prior; do
+            [[ "$prior" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+            if [[ "$(printf '%s\n%s\n' "$prior" "$tag" | sort -V | tail -1)" == "$prior" ]]; then
+              echo "Release $prior already exists or is newer; skipping."
+              exit 0
+            fi
+          done <<< "$releases"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 0
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag already exists; refusing to reuse it automatically."
+            exit 1
+          fi
+          installer="$(find assets -type f -name "MusicCatalogStudio_${VERSION}_Setup.exe")"
+          portable="$(find assets -type f -name "MusicCatalogStudio_${VERSION}_win-x64.zip")"
+          sums="$(find assets -type f -name SHA256SUMS.txt)"
+          test -s "$installer" && test -s "$portable" && test -s "$sums"
+          mkdir verified
+          cp "$installer" "$portable" "$sums" verified/
+          (cd verified && sha256sum --check SHA256SUMS.txt)
+          gh release create "$tag" verified/* --target "$GITHUB_SHA" --title "Music Catalog Studio $VERSION" --generate-notes --latest
