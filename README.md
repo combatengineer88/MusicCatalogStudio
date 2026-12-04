@@ -6,3 +6,6 @@ Explicit media-specific table columns, collection preview, theme styling, live s
 
 ### v1.0.2
 Explicit selected, hover and normal tab/list backgrounds and text, matched selected table-cell foregrounds, darker accent buttons for contrast. Retains all data and scan/playback behavior. Requires Windows visual acceptance testing.
+
+### v1.1.0
+MusicBrainz artist identity and standard album group comparison, exact official edition track checks, missing titles, progress bars, confirmed catalog-only metadata updates. Manual artist/release selection is required; unknown or unmatched entries are not proof of missing files. Rate limited. No audio tag writes.
