@@ -1,11 +1,11 @@
 [Setup]
 AppId=MusicCatalogStudio
 AppName=Music Catalog Studio
-AppVersion=1.0.1
+AppVersion=1.0.2
 DefaultDirName={localappdata}\Programs\MusicCatalogStudio
 PrivilegesRequired=lowest
 OutputDir=dist
-OutputBaseFilename=MusicCatalogStudio_1.0.1_Setup
+OutputBaseFilename=MusicCatalogStudio_1.0.2_Setup
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible

@@ -3,3 +3,6 @@ Initial Windows catalog application. Multiple folders, read-only incremental sca
 
 ### v1.0.1
 Explicit media-specific table columns, collection preview, theme styling, live scan counters; music has formatted duration, embedded artwork and native Windows playback with seek/volume. Codec availability depends on Windows. Runtime testing required.
+
+### v1.0.2
+Explicit selected, hover and normal tab/list backgrounds and text, matched selected table-cell foregrounds, darker accent buttons for contrast. Retains all data and scan/playback behavior. Requires Windows visual acceptance testing.
