@@ -12,3 +12,6 @@ MusicBrainz artist identity and standard album group comparison, exact official 
 
 ### v1.2.0
 MusicBrainz retry/backoff, seven-day cache with stale fallback notice, bulk artist and album checks, persisted results, explicit unknowns for ambiguous editions. No changes to audio tags.
+
+### v1.3.0
+Automatic provider routing: Discogs (optional session token), iTunes (US storefront), MusicBrainz. Provider-specific IDs, bounded retries/cooldowns, connection tests. Discogs release groups may include non-album types; iTunes is a bounded storefront listing, not an exhaustive artist discography. No Discogs credentials are saved. Discogs data attribution: https://www.discogs.com/ . This application is not affiliated with Discogs. TheAudioDB is not included in this release.

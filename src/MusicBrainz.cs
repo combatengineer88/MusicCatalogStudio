@@ -19,7 +19,7 @@ public sealed class MusicBrainz{
  readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(45)};
  readonly SemaphoreSlim gate=new(1,1);
  DateTime next=DateTime.MinValue;
- public MusicBrainz(){http.DefaultRequestHeaders.UserAgent.ParseAdd("MusicCatalogStudio/1.2.0 (https://github.com/combatengineer88/MusicCatalogStudio)");}
+ public MusicBrainz(){http.DefaultRequestHeaders.UserAgent.ParseAdd("MusicCatalogStudio/1.3.0 (https://github.com/combatengineer88/MusicCatalogStudio)");}
  static string S(JsonElement e,string k)=>e.TryGetProperty(k,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString()??"":"";
  static int N(JsonElement e,string k)=>e.TryGetProperty(k,out var v)&&v.TryGetInt32(out var n)?n:0;
  static IEnumerable<JsonElement> A(JsonElement e,string k)=>e.TryGetProperty(k,out var v)&&v.ValueKind==JsonValueKind.Array?v.EnumerateArray().ToArray():[];
@@ -36,7 +36,7 @@ public sealed class MusicBrainz{
  Directory.CreateDirectory(cacheDir);var file=Path.Combine(cacheDir,Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path)))+".json");
  JsonElement? cached=null;try{if(File.Exists(file)){using var doc=JsonDocument.Parse(await File.ReadAllTextAsync(file,ct));cached=doc.RootElement.Clone();if(DateTime.UtcNow-File.GetLastWriteTimeUtc(file)<TimeSpan.FromDays(7))return cached.Value;}}catch(JsonException){}catch(IOException){}
  Exception? last=null;
- for(int attempt=0;attempt<4;attempt++){ct.ThrowIfCancellationRequested();var wait=next-DateTime.UtcNow;if(wait>TimeSpan.Zero)await Task.Delay(wait,ct);next=DateTime.UtcNow.AddMilliseconds(1500);
+ for(int attempt=0;attempt<2;attempt++){ct.ThrowIfCancellationRequested();var wait=next-DateTime.UtcNow;if(wait>TimeSpan.Zero)await Task.Delay(wait,ct);next=DateTime.UtcNow.AddMilliseconds(1500);
  TimeSpan delay=TimeSpan.FromSeconds(3*Math.Pow(2,attempt));
  try{using var res=await http.GetAsync("https://musicbrainz.org/ws/2/"+path+(path.Contains('?')?"&":"?")+"fmt=json",ct);
  if(res.IsSuccessStatusCode){var raw=await res.Content.ReadAsStringAsync(ct);using var doc=JsonDocument.Parse(raw);try{await File.WriteAllTextAsync(file,raw,ct);}catch(IOException){}return doc.RootElement.Clone();}
@@ -44,7 +44,7 @@ public sealed class MusicBrainz{
  last=new HttpRequestException("MusicBrainz temporarily unavailable (HTTP "+code+")",null,res.StatusCode);
  var retry=res.Headers.RetryAfter;if(retry?.Delta is TimeSpan d&&d>delay)delay=d;else if(retry?.Date is DateTimeOffset date&&date-DateTimeOffset.UtcNow>delay)delay=date-DateTimeOffset.UtcNow;
  }catch(HttpRequestException e) when(e.StatusCode==null){last=e;}catch(TaskCanceledException e) when(!ct.IsCancellationRequested){last=e;}
- if(attempt==3)break;Report?.Invoke($"MusicBrainz busy — retry {attempt+1}/3 in {Math.Ceiling(delay.TotalSeconds)} seconds");await Task.Delay(delay,ct);}
+ if(attempt==1)break;Report?.Invoke($"MusicBrainz busy — retry {attempt+1}/1 in {Math.Ceiling(delay.TotalSeconds)} seconds");await Task.Delay(delay,ct);}
  if(cached.HasValue){UsedStaleCache=true;Report?.Invoke("MusicBrainz unavailable — using older cached information.");return cached.Value;}
  throw new IOException("MusicBrainz is temporarily unavailable. Retry later; no missing titles were inferred from this failure.",last);
  }finally{gate.Release();}}
