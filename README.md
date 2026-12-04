@@ -9,3 +9,6 @@ Explicit selected, hover and normal tab/list backgrounds and text, matched selec
 
 ### v1.1.0
 MusicBrainz artist identity and standard album group comparison, exact official edition track checks, missing titles, progress bars, confirmed catalog-only metadata updates. Manual artist/release selection is required; unknown or unmatched entries are not proof of missing files. Rate limited. No audio tag writes.
+
+### v1.2.0
+MusicBrainz retry/backoff, seven-day cache with stale fallback notice, bulk artist and album checks, persisted results, explicit unknowns for ambiguous editions. No changes to audio tags.
