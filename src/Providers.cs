@@ -52,7 +52,7 @@ public sealed class Providers{
  return(picked,albums);
  }
  public async Task<List<AlbumChoice>> Albums(string artist,CancellationToken ct){
- var p=Kind(artist);if(p=="MusicBrainz")return await mb.Albums(artist,ct);
+ var p=Kind(artist);if(p=="MusicBrainz"){try{return await mb.Albums(artist,ct);}catch(OperationCanceledException) when(ct.IsCancellationRequested){throw;}catch{blocked[p]=DateTime.UtcNow.AddMinutes(2);throw;}}
  if(p=="iTunes"){var j=await Apple("lookup?id="+E(Raw(artist))+"&entity=album&limit=200",ct);return A(j,"results").Where(x=>S(x,"wrapperType")=="collection"&&S(x,"collectionType")=="Album"&&S(x,"artistId")==Raw(artist)&&Year(S(x,"releaseDate"))<=DateTime.Today.Year).Select(AppleAlbum).GroupBy(x=>x.Id).Select(g=>g.First()).ToList();}
  var list=new List<AlbumChoice>();for(int page=1;page<=20;page++){var j=await Disc("artists/"+E(Raw(artist))+"/releases?sort=year&sort_order=asc&per_page=100&page="+page,ct);var releases=A(j,"releases").ToList();foreach(var x in releases){if(S(x,"role")!="Main"||S(x,"type")!="master"||N(x,"year")>DateTime.Today.Year||N(x,"year")<=0)continue;list.Add(new(S(x,"title"),"discogs:master:"+S(x,"id"),S(x,"year"),"","Discogs master (mixed release types)",0));}if(releases.Count<100)break;}return list.GroupBy(x=>x.Id).Select(g=>g.First()).ToList();
  }
@@ -65,7 +65,7 @@ public sealed class Providers{
  static TrackChoice AppleTrack(JsonElement x)=>new(S(x,"trackName"),S(x,"artistName"),S(x,"collectionName"),Year(S(x,"releaseDate")),N(x,"trackNumber"),"apple:"+S(x,"trackId"),"apple:"+S(x,"collectionId"),"apple:"+S(x,"artistId"),N(x,"discNumber"));
  public async Task<List<TrackChoice>> Tracks(string release,CancellationToken ct){
  var p=Kind(release);if(p=="MusicBrainz")return await mb.Tracks(release,ct);
- if(p=="iTunes"){var j=await Apple("lookup?id="+E(Raw(release))+"&entity=song&limit=200",ct);var result=A(j,"results").ToList();var tracks=result.Where(x=>S(x,"kind")=="song"&&S(x,"collectionId")==Raw(release)).Select(AppleTrack).ToList();var expected=result.Where(x=>S(x,"wrapperType")=="collection").Select(x=>N(x,"trackCount")).FirstOrDefault();if(expected>0&&tracks.Count!=expected)throw new IOException("iTunes returned an incomplete track list; completeness unknown.");return tracks;}
+ if(p=="iTunes"){var j=await Apple("lookup?id="+E(Raw(release))+"&entity=song&limit=200",ct);var result=A(j,"results").ToList();var tracks=result.Where(x=>S(x,"kind")=="song"&&S(x,"collectionId")==Raw(release)).Select(AppleTrack).ToList();var expected=result.Where(x=>S(x,"wrapperType")=="collection").Select(x=>N(x,"trackCount")).FirstOrDefault();if(expected<=0||tracks.Count!=expected)throw new IOException("iTunes returned an incomplete track list; completeness unknown.");return tracks;}
  var d=await Disc("releases/"+E(Raw(release)),ct);var credits=A(d,"artists").ToList();var artist=string.Join(" & ",credits.Select(x=>S(x,"name")));var artistId=credits.Count==1?"discogs:"+S(credits[0],"id"):"";var list=new List<TrackChoice>();foreach(var x in A(d,"tracklist")){if(S(x,"type_")!="track")continue;if(A(x,"sub_tracks").Any())throw new IOException("Discogs nested track listing requires review.");var trackArtist=string.Join(" & ",A(x,"artists").Select(a=>S(a,"name")));var position=S(x,"position");int.TryParse(position,out var track);list.Add(new(S(x,"title"),trackArtist==""?artist:trackArtist,S(d,"title"),N(d,"year"),track,"",release,artistId,0));}return list;
  }
  public Task<List<TrackChoice>> Search(Item i,CancellationToken ct)=>TrySources(async p=>{
