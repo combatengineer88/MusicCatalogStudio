@@ -1,2 +1,5 @@
 # Music Catalog Studio
 Initial Windows catalog application. Multiple folders, read-only incremental scan, SQLite, exact SHA-256 duplicates, groups, custom collections, tags/favorites, text/CSV/JSON export, backup/restore and GitHub update checker with checksum. Embedded metadata and MusicBrainz candidate lookup; no automatic discography matching yet. Runtime validation required. Advanced metadata correction, XLSX/PDF, visual similarity or fingerprinting are future work.
+
+### v1.0.1
+Explicit media-specific table columns, collection preview, theme styling, live scan counters; music has formatted duration, embedded artwork and native Windows playback with seek/volume. Codec availability depends on Windows. Runtime testing required.
