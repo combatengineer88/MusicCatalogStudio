@@ -2,11 +2,11 @@
 SetupIconFile=src\MusicCatalogStudio.ico
 AppId=MusicCatalogStudio
 AppName=Music Catalog Studio
-AppVersion=1.3.1
+AppVersion=1.4.0
 DefaultDirName={localappdata}\Programs\MusicCatalogStudio
 PrivilegesRequired=lowest
 OutputDir=dist
-OutputBaseFilename=MusicCatalogStudio_1.3.1_Setup
+OutputBaseFilename=MusicCatalogStudio_1.4.0_Setup
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible

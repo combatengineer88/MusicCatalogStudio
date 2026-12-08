@@ -18,3 +18,6 @@ Automatic provider routing: Discogs (optional session token), iTunes (US storefr
 
 ### v1.3.1
 Embedded approved Windows application, window and installer artwork.
+
+### v1.4.0
+Offline searchable Help Center with contextual F1, direct tab navigation, related topics and persistent setup checklist. Existing provider settings unchanged.
