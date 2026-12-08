@@ -21,3 +21,6 @@ Embedded approved Windows application, window and installer artwork.
 
 ### v1.4.0
 Offline searchable Help Center with contextual F1, direct tab navigation, related topics and persistent setup checklist. Existing provider settings unchanged.
+
+### v1.4.1
+Readable Windows-style File, View and Help menus with export, backup, restore, exit, tab shortcuts, theme toggle and Help Center access.
